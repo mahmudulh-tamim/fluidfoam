@@ -1107,7 +1107,7 @@ def readmesh(
             pointfile = OpenFoamFile(
                 path=path,
                 time_name=time_name,
-                name="polyMesh/points",
+                name=f"{region}/polyMesh/points" if region is not None else "polyMesh/points",
                 precision=precision,
                 verbose=verbose
             )
@@ -1123,6 +1123,7 @@ def readmesh(
             name="boundary",
             verbose=verbose
         )
+        
         id0 = int(bounfile.boundaryface[str.encode(boundary)][b"startFace"])
         nmesh = int(bounfile.boundaryface[str.encode(boundary)][b"nFaces"])
 

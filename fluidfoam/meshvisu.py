@@ -57,13 +57,14 @@ class MeshVisu(object):
         box = None,
         plane = 'xy',
         time_name = None,
+        region = None,
         verbose = True,
         ):
         """ by_default we expect the 2D mesh to be in xy-plane: """
         # Step 1: read point and face files:
         # read faces in path/constant/polyMesh/
         self.__facefile = OpenFoamFile(
-            path = os.path.join(path, 'constant/polyMesh'), 
+            path = os.path.join(path, 'constant/polyMesh') if region is None else os.path.join(path, f'constant/{region}/polyMesh'),
             name = "faces", 
             verbose = verbose
             )
@@ -79,9 +80,9 @@ class MeshVisu(object):
         # else, just read the constant/polyMesh/points file
         else:
             self.__pointfile = OpenFoamFile(
-                path = os.path.join(path, 'constant/polyMesh'), name = "points", verbose = verbose
+                path = os.path.join(path, 'constant/polyMesh') if region is None else os.path.join(path, f'constant/{region}/polyMesh'), name = "points", verbose = verbose
                 )
-             
+            
         # Step 2: Define box. Only edges inside the box will be plot.
         if box != None:
            # box = ((xmin, ymin, zmin), (xmax, ymax, zmax)) 
@@ -93,6 +94,7 @@ class MeshVisu(object):
             self.set_box_to_mesh_size(verbose=verbose)
           
         # Step 3: list edges in box
+        print(f"Plane: {plane}")
         self.__plane = plane
         self._set_edges_in_box(verbose = verbose)
         
@@ -183,29 +185,30 @@ class MeshVisu(object):
                            # index of points in __pointfile.values_z array
         
         # Read box:
-        box = self.get_box()       
+        box = self.get_box() 
               
         for i in range(nfaces):
             face = self._get_face(i)
             # First, we check if the face belong to z0 plane:
-            if self._is_face_in_plane(face, plane, plane_coord):
+            #if self._is_face_in_plane(face, plane, plane_coord):
                 # A face is defined by a list of point indice.
                 # two successive points is such a list are connected by an edge,
                 # as well as the last and the first point:
-                for j, k in zip(face["id_pts"], np.concatenate((face["id_pts"][1:], [face["id_pts"][0]]))):
-                    # inside the domain, eatch edges belongs to 2 z0-plane's faces.
-                    # we don't want to add 2 times the same edge in __edgesInBox.
-                    # tmp_id_edges is a set, so if you try to add an element that
-                    # it already contains, that element will not be added
-                    if self._is_point_in_box(j, box) or self._is_point_in_box(k, box):
-                        # we add tuple of index in ascending order
-                        if j < k:
-                            tmp_id_edges.add((j, k))
-                        else:
-                            tmp_id_edges.add((k, j))
+            for j, k in zip(face["id_pts"], np.concatenate((face["id_pts"][1:], [face["id_pts"][0]]))):
+                # inside the domain, eatch edges belongs to 2 z0-plane's faces.
+                # we don't want to add 2 times the same edge in __edgesInBox.
+                # tmp_id_edges is a set, so if you try to add an element that
+                # it already contains, that element will not be added
+                if self._is_point_in_box(j, box) or self._is_point_in_box(k, box):
+                    # we add tuple of index in ascending order
+                    if j < k:
+                        tmp_id_edges.add((j, k))
+                    else:
+                        tmp_id_edges.add((k, j))
         
         # we transform set into list to make __edgesInBox a subscriptable object
         tmp_id_edges = list(tmp_id_edges)
+        print(f"Number of edges in box: {len(tmp_id_edges)}")
         
         # __edgesInBox will be a list of edges. 
         # Eatch edge is in the form ((x0, y0), (x1, y1))
@@ -300,7 +303,7 @@ class MeshVisu(object):
                     
         elif plane == 'yz':
             for j in range(face["npts"]):
-                if self.__pointfile.values_x[j] != plane_coord:
+                if not np.isclose(self.__pointfile.values_x[j], plane_coord, atol=1e-13):
                     return False
-        
+        print("returning True for plane check")
         return True
