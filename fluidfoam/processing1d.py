@@ -11,6 +11,7 @@ Conditions imposition in 3D computation (via swak4foam):
 .. autofunction:: plot1dprofil
 
 """
+
 #
 # ---------------- Module General Import and Declarations ---------------
 #
@@ -18,7 +19,9 @@ import numpy as np
 from fluidfoam.readof import typefield, readmesh, readfield
 
 
-def create1dprofil_spe(pathw, waxis, var, varname, typevar):
+def create1dprofil_spe(
+    pathw: str, waxis: np.ndarray, var: np.ndarray, varname: str, typevar: str
+) -> str:
     """
     This function provides way to write specific 1D profil (var array)
     in OpenFoam Format in the 1d_profil folder of pathw
@@ -43,49 +46,62 @@ def create1dprofil_spe(pathw, waxis, var, varname, typevar):
     """
 
     size1d = waxis.shape[0]
-    filename = ""
     field = var
-    filename = "" + varname
+    filename = varname
 
     if typevar == "scalar":
         filename1 = pathw + "/1d_profil/" + filename + ".xy"
-        f = open(filename1, "w")
-        f.write("(\n")
-        if field.shape == (1,):
-            for cell in range(size1d):
-                f.write("(" + str(waxis[cell]) + " " + str(field[0]) + ")\n")
-        else:
-            for cell in range(size1d):
-                f.write("(" + str(waxis[cell]) + " " + str(field[cell]) + ")\n")
-        f.write(")\n")
-        f.close()
-    elif typevar == "vector":
-        for i in range(3):
-            filename1 = pathw + "/1d_profil/" + filename + str(i) + ".xy"
-            f = open(filename1, "w")
+        with open(filename1, "w") as f:
             f.write("(\n")
-            if field.shape == (3, 1):
+            if field.shape == (1,):
                 for cell in range(size1d):
                     f.write(
-                        "(" + str(waxis[cell]) + " " + str(field[i, 0]) + ")\n"
+                        "(" + str(waxis[cell]) + " " + str(field[0]) + ")\n"
                     )
             else:
                 for cell in range(size1d):
                     f.write(
-                        "(" + str(waxis[cell]) + " " + str(field[i, cell]) + ")\n"
+                        "(" + str(waxis[cell]) + " " + str(field[cell]) + ")\n"
                     )
             f.write(")\n")
-            f.close()
+    elif typevar == "vector":
+        for i in range(3):
+            filename1 = pathw + "/1d_profil/" + filename + str(i) + ".xy"
+            with open(filename1, "w") as f:
+                f.write("(\n")
+                if field.shape == (3, 1):
+                    for cell in range(size1d):
+                        f.write(
+                            "("
+                            + str(waxis[cell])
+                            + " "
+                            + str(field[i, 0])
+                            + ")\n"
+                        )
+                else:
+                    for cell in range(size1d):
+                        f.write(
+                            "("
+                            + str(waxis[cell])
+                            + " "
+                            + str(field[i, cell])
+                            + ")\n"
+                        )
+                f.write(")\n")
     else:
-        print("PROBLEM with input: Good input is for example :")
-        print(
-            'fluidfoam.create1dprofil_spe("/data/1dcompute/", Y, epsilon, "epsilon", "scalar")\n'
+        raise ValueError(
+            "PROBLEM with input: typevar must be 'scalar' or 'vector'. "
+            "Good input is for example : "
+            'fluidfoam.create1dprofil_spe("pathw", z, epsilon, "epsilon", '
+            '"scalar")'
         )
     status = "create 1D profiles: done"
     return status
 
 
-def create1dprofil(pathr, pathw, timename, axis, varlist):
+def create1dprofil(
+    pathr: str, pathw: str, timename: str, axis: str, varlist: list[str]
+) -> str:
     """
     This function provides way to read 1D profiles at time timename of pathr
     and write them in OpenFoam Format in the 1d_profil folder of pathw
@@ -177,7 +193,7 @@ def create1dprofil(pathr, pathw, timename, axis, varlist):
     return status
 
 
-def read1dprofil(file_name):
+def read1dprofil(file_name: str) -> tuple[np.ndarray, np.ndarray, int]:
     """This function provides way to read and return 1D profil created by the
     create1dprofil function. file_name can be a complete path.
 
@@ -209,7 +225,7 @@ def read1dprofil(file_name):
         return z, field, size1d
 
 
-def plot1dprofil(pathr, varlist):
+def plot1dprofil(pathr: str, varlist: list[str]) -> None:
     """This function provides way to plot 1D profiles created by the
     create1dprofil function.
 
@@ -237,8 +253,19 @@ def plot1dprofil(pathr, varlist):
     plt.show()
     return
 
-def create1dprofilDFSEM(pathr, pathw, boundaryname, timename, axis, 
-                         Uname,kname,omeganame,Rname,axisW):
+
+def create1dprofilDFSEM(
+    pathr: str,
+    pathw: str,
+    boundaryname: str,
+    timename: str,
+    axis: str,
+    Uname: str,
+    kname: str,
+    omeganame: str,
+    Rname: str,
+    axisW: str,
+) -> str:
     """
     This function provides way to read 1D profiles at time timename of pathr
     and write them in OpenFoam Format in the 1d_profil folder of pathw
@@ -249,12 +276,12 @@ def create1dprofilDFSEM(pathr, pathw, boundaryname, timename, axis,
         pathw: str\n
         boundaryname: str\n
         timename: str\n
-        axis: str\n 
+        axis: str\n
         Uname : str\n
         kname : str \n
         omeganame : str \n
         Rname : str \n
-        axisW : str\n 
+        axisW : str\n
 
     Returns:
         status: 'create 1D profiles for DFSEM: done' if ok
@@ -270,120 +297,133 @@ def create1dprofilDFSEM(pathr, pathw, boundaryname, timename, axis,
     X, Y, Z = readmesh(pathr)
     size1d = Y.shape[0]
     filename = ""
- 
+
     filename1 = pathw + "/constant/boundaryData/" + boundaryname + "/points"
     f = open(filename1, "w")
     f.write("(\n")
     for cell in range(size1d):
-          if axisW == axis:
-                f.write(
-                 "(" + str(X[cell]) + " " + str(Y[cell]) + " " 
-                     + str(Z[cell]) + ")\n"
-                )
-          elif np.logical_and(axis=='Y' , axisW == 'Z'):
-                f.write(
-                 "(" + str(X[cell]) + " " + str(Z[cell]) + " " 
-                     + str(Y[cell]) + ")\n"
-                )
+        if axisW == axis:
+            f.write(
+                "("
+                + str(X[cell])
+                + " "
+                + str(Y[cell])
+                + " "
+                + str(Z[cell])
+                + ")\n"
+            )
+        elif np.logical_and(axis == "Y", axisW == "Z"):
+            f.write(
+                "("
+                + str(X[cell])
+                + " "
+                + str(Z[cell])
+                + " "
+                + str(Y[cell])
+                + ")\n"
+            )
     f.write(")\n")
     f.close()
-    
+
     U = readfield(pathr, timename, Uname)
     k = readfield(pathr, timename, kname)
-    omega = readfield(pathr, timename,omeganame)
+    omega = readfield(pathr, timename, omeganame)
     R = readfield(pathr, timename, Rname)
-    
+
     filename1 = pathw + "/constant/boundaryData/" + boundaryname + "/0/L"
-    
-    L = np.sqrt(k)/omega
+
+    L = np.sqrt(k) / omega
     for cell in range(size1d):
-          L[cell] = min(L[cell],0.41*(np.max(Y)-Y[cell]))
+        L[cell] = min(L[cell], 0.41 * (np.max(Y) - Y[cell]))
     f = open(filename1, "w")
     f.write("(\n")
     for cell in range(size1d):
-          f.write(str(L[cell])+"\n")
+        f.write(str(L[cell]) + "\n")
     f.write(")\n")
     f.close()
-    
+
     filename1 = pathw + "/constant/boundaryData/" + boundaryname + "/0/U"
-    #U = varlist[0]
+    # U = varlist[0]
     f = open(filename1, "w")
     f.write("(\n")
     for cell in range(size1d):
-          if axisW == axis:
-                f.write(
-                  "("
-                   + str(U[0, cell])
-                   + " "
-                   + str(U[1, cell])
-                   + " "
-                   + str(U[2, cell])
-                   + ")\n"
-                 )
-          elif np.logical_and(axis=='Y' , axisW == 'Z'):
-                f.write(
-                  "("
-                   + str(U[0, cell])
-                   + " "
-                   + str(U[2, cell])
-                   + " "
-                   + str(U[1, cell])
-                   + ")\n"
-                 )
-          else:
-                print("please implement this option")
-                break
+        if axisW == axis:
+            f.write(
+                "("
+                + str(U[0, cell])
+                + " "
+                + str(U[1, cell])
+                + " "
+                + str(U[2, cell])
+                + ")\n"
+            )
+        elif np.logical_and(axis == "Y", axisW == "Z"):
+            f.write(
+                "("
+                + str(U[0, cell])
+                + " "
+                + str(U[2, cell])
+                + " "
+                + str(U[1, cell])
+                + ")\n"
+            )
+        else:
+            print("please implement this option")
+            break
     f.write(")\n")
     f.close()
-    
+
     filename1 = pathw + "/constant/boundaryData/" + boundaryname + "/0/R"
-    #R = varlist[3]
+    # R = varlist[3]
     f = open(filename1, "w")
     f.write("(\n")
     for cell in range(size1d):
-          if axisW == axis:
-                #0:XX , 1:XY , 2:XZ , 3:YY , 4:YZ , 5:ZZ
-                #0:XX , 1:XY , 2:XZ , 3:YX , 4:YY , 5:YZ , 6:ZX , 7:ZY , 8:ZZ
-                f.write(
-                  "("
-                   + str(R[0, cell])
-                   + " "
-                   + str(R[1, cell])
-                   + " "
-                   + str(R[2, cell])
-                   + " "
-                   + str(R[3, cell])
-                   + " "
-                   + str(R[4, cell])
-                   + " "
-                   + str(R[5, cell])
-                   + ")\n"
-                 )
-          elif np.logical_and(axis=='Y' , axisW == 'Z'):
-                #0:XX , 1:XY , 2:XZ , 3:YY , 4:YZ , 5:ZZ
-                #0:XX , 1:XY , 2:XZ , 3:YX , 4:YY , 5:YZ , 6:ZX , 7:ZY , 8:ZZ
-                f.write(
-                  "("
-                   + str(R[0, cell])
-                   + " "
-                   + str(R[2, cell])
-                   + " "
-                   + str(R[1, cell])
-                   + " "
-                   + str(R[3, cell])
-                   + " "
-                   + str(R[4, cell])
-                   + " "
-                   + str(R[5, cell])
-                   + ")\n"
-                 )
+        if axisW == axis:
+            # 0:XX , 1:XY , 2:XZ , 3:YY , 4:YZ , 5:ZZ
+            # 0:XX , 1:XY , 2:XZ , 3:YX , 4:YY , 5:YZ , 6:ZX , 7:ZY , 8:ZZ
+            f.write(
+                "("
+                + str(R[0, cell])
+                + " "
+                + str(R[1, cell])
+                + " "
+                + str(R[2, cell])
+                + " "
+                + str(R[3, cell])
+                + " "
+                + str(R[4, cell])
+                + " "
+                + str(R[5, cell])
+                + ")\n"
+            )
+        elif np.logical_and(axis == "Y", axisW == "Z"):
+            # 0:XX , 1:XY , 2:XZ , 3:YY , 4:YZ , 5:ZZ
+            # 0:XX , 1:XY , 2:XZ , 3:YX , 4:YY , 5:YZ , 6:ZX , 7:ZY , 8:ZZ
+            f.write(
+                "("
+                + str(R[0, cell])
+                + " "
+                + str(R[2, cell])
+                + " "
+                + str(R[1, cell])
+                + " "
+                + str(R[3, cell])
+                + " "
+                + str(R[4, cell])
+                + " "
+                + str(R[5, cell])
+                + ")\n"
+            )
     f.write(")\n")
     f.close()
 
     status = "create 1D profiles DFSEM: done"
     return status
 
-def read1dprofilDFSEM(file_name, boundary_name, time_name, axis):
+
+def read1dprofilDFSEM(
+    file_name: str, boundary_name: str, time_name: str, axis: str
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
     """This function provides way to read and return 1D profil created by the
     create1dprofilDFSEM function. file_name can be a complete path.
 
@@ -404,16 +444,17 @@ def read1dprofilDFSEM(file_name, boundary_name, time_name, axis):
         pos, U, k, omega, R, size1d = fluidfoam.read1dprofilDFSEM("path_of_case","boundaryName")
     """
     import os
+
     # read points
-    basepath = os.path.join(file_name, 'constant/boundaryData', boundary_name)
-    file_namep = os.path.join(basepath, 'points')
+    basepath = os.path.join(file_name, "constant/boundaryData", boundary_name)
+    file_namep = os.path.join(basepath, "points")
     if axis == "X":
         index = 0
     elif axis == "Y":
         index = 1
     elif axis == "Z":
         index = 2
-        
+
     with open(file_namep) as handle:
 
         size1d = len(handle.readlines()) - 2
@@ -426,7 +467,7 @@ def read1dprofilDFSEM(file_name, boundary_name, time_name, axis):
                 cols = line.split()
                 coord[(line_num - 1)] = cols[index]
     # read U
-    file_nameU = os.path.join(basepath, time_name, 'U')
+    file_nameU = os.path.join(basepath, time_name, "U")
     with open(file_nameU) as handle:
 
         size1d = len(handle.readlines()) - 2
@@ -439,7 +480,7 @@ def read1dprofilDFSEM(file_name, boundary_name, time_name, axis):
                 cols = line.split()
                 U[(line_num - 1)] = cols[0]
     # read L
-    file_nameL = os.path.join(basepath, time_name, 'L')
+    file_nameL = os.path.join(basepath, time_name, "L")
     with open(file_nameL) as handle:
 
         size1d = len(handle.readlines()) - 2
@@ -452,17 +493,17 @@ def read1dprofilDFSEM(file_name, boundary_name, time_name, axis):
                 cols = line.split()
                 L[(line_num - 1)] = cols[0]
     # read R
-    file_nameR = os.path.join(basepath, time_name, 'R')
+    file_nameR = os.path.join(basepath, time_name, "R")
     with open(file_nameR) as handle:
 
         size1d = len(handle.readlines()) - 2
-        R = np.empty((size1d,6))
+        R = np.empty((size1d, 6))
         handle.seek(0)
         for line_num, line in enumerate(handle):
             if (line_num != 0) & (line_num != size1d + 1):
                 line = line.replace(")", "")
                 line = line.replace("(", "")
                 cols = line.split()
-                R[(line_num - 1),:] = cols[:]
-    
+                R[(line_num - 1), :] = cols[:]
+
     return coord, U, L, R, size1d
